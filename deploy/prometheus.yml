@@ -1,0 +1,65 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  - job_name: 'sigma-sgw'
+    static_configs:
+      - targets: ['sigma-sgw:9090']
+    metrics_path: '/metrics'
+
+  - job_name: 'sigma-ussd'
+    static_configs:
+      - targets: ['sigma-ussd:9090']
+
+  - job_name: 'sigma-smsc'
+    static_configs:
+      - targets: ['sigma-smsc:9090']
+
+  - job_name: 'sigma-hlr'
+    static_configs:
+      - targets: ['sigma-hlr:9090']
+
+  - job_name: 'sigma-eir'
+    static_configs:
+      - targets: ['sigma-eir:9090']
+
+  - job_name: 'nats'
+    static_configs:
+      - targets: ['nats:8222']
+
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis:6379']
+
+  - job_name: 'postgres'
+    static_configs:
+      - targets: ['postgres:5432']
+
+  - job_name: 'minio'
+    static_configs:
+      - targets: ['minio:9000']
+
+  - job_name: 'freediameter'
+    static_configs:
+      - targets: ['freediameter:9090']
+
+  - job_name: 'nrf'
+    static_configs:
+      - targets: ['nrf:9091']
+
+  - job_name: 'kafka'
+    static_configs:
+      - targets: ['kafka:9092']
+
+  - job_name: 'loki'
+    static_configs:
+      - targets: ['loki:3100']
+
+  - job_name: 'zookeeper'
+    static_configs:
+      - targets: ['zookeeper:2181']

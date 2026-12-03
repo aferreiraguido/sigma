@@ -1,0 +1,35 @@
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: sigma-containers
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: sigma-containers
+          __path__: /var/lib/docker/containers/*/*-json.log
+
+  - job_name: sigma-apps
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: sigma-apps
+          __path__: /var/log/sigma/*.log
+
+  - job_name: systemd-journal
+    journal:
+      max_age: 12h
+      labels:
+        job: systemd-journal
+    relabel_configs:
+      - source_labels: ["__journal__systemd_unit"]
+        target_label: "unit"

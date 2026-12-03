@@ -1,0 +1,213 @@
+# SIGMA Configuration
+# Signaling Interworking Gateway for Multi-generation Applications
+#
+# Every node binary loads this single file and only reads its own section plus
+# the shared `nats` and `metrics` blocks.
+
+# Shared internal event bus
+nats:
+  urls: ["nats://nats:4222"]
+  cluster_id: "sigma-cluster"
+  subject_prefix: "sigma"
+  consumer_group: "sigma-workers"
+
+# Shared observability listener
+metrics:
+  enabled: true
+  port: 9090
+
+# ---------------------------------------------------------------------------
+# Signaling Gateway (sigma-sgw)
+# ---------------------------------------------------------------------------
+sctp:
+  local_ip: "0.0.0.0"
+  local_port: 2905
+  remote_ip: "osmo-stp"
+  remote_port: 2905
+  opc: 2
+  dpc: 1
+  multi_homing:
+    - "10.0.0.1"
+    - "10.0.0.2"
+
+m3ua:
+  asp_id: "sgw-asp-1"
+  routing_context: 100
+  heartbeat_interval: "30s"
+
+# Diameter listener used by sigma-sgw for the Gx and Gy applications.
+# Cx/Sh/S13 listeners are configured per node below.
+diameter:
+  enabled: true
+  local_host: "sigma-sgw.example.com"
+  local_realm: "example.com"
+  listen_addr: "0.0.0.0:3868"
+  tls_enabled: false
+  tls_cert: "/etc/sigma/certs/diameter.crt"
+  tls_key: "/etc/sigma/certs/diameter.key"
+  peers:
+    - host: "pcrf.example.com"
+      realm: "example.com"
+      port: 3868
+      apps: ["gx", "gy"]
+    # HSS (Cx/Sh) and EIR (S13) peers are configured in the hlr/eir
+    # sections below; sigma-sgw only terminates Gx and Gy.
+
+# Unified signaling firewall
+firewall:
+  rules_file: "/etc/sigma/firewall/rules.yaml"
+  default_action: "allow"
+  rate_limit:
+    enabled: true
+    max_per_second: 10000
+
+# ---------------------------------------------------------------------------
+# USSD Gateway (sigma-ussd)
+# ---------------------------------------------------------------------------
+ussd:
+  ssn: 147
+  dialog_ttl: "180s"
+  max_sessions: 100000
+
+  redis:
+    addr: "redis:6379"
+    db: 0
+    key_prefix: "sigma:ussd:"
+
+  webhook:
+    url: "http://backend:8080/ussd"
+    timeout: "5s"
+    retries: 3
+    retry_backoff: "500ms"
+
+  diameter_sh:
+    enabled: false
+    peer_host: "hss.example.com"
+    peer_realm: "example.com"
+
+# ---------------------------------------------------------------------------
+# HLR (sigma-hlr)
+# ---------------------------------------------------------------------------
+hlr:
+  ssn: 6
+  auth_secret: "sigma-lab-auth-secret"
+
+  redis:
+    addr: "redis:6379"
+    db: 2
+    key_prefix: "sigma:hlr:"
+
+  api:
+    enabled: true
+    addr: ":8080"
+
+  diameter:
+    enabled: true
+    listen_addr: "0.0.0.0:3868"
+    local_host: "sigma-hlr.example.com"
+    local_realm: "example.com"
+    ims_mode: false  # true = emit SIP-Auth-Data-Item (IMS Cx), false = Authentication-Info (S6a)
+
+# ---------------------------------------------------------------------------
+# EIR (sigma-eir)
+# ---------------------------------------------------------------------------
+eir:
+  ssn: 9
+
+  redis:
+    addr: "redis:6379"
+    db: 3
+    key_prefix: "sigma:eir:"
+
+  api:
+    enabled: true
+    addr: ":8081"
+
+  diameter:
+    enabled: true
+    listen_addr: "0.0.0.0:3869"
+    local_host: "sigma-eir.example.com"
+    local_realm: "example.com"
+    cache_ttl: "5m"
+
+# ---------------------------------------------------------------------------
+# SMSC (sigma-smsc)
+# ---------------------------------------------------------------------------
+smsc:
+  ssn: 8
+  journal_size: 100000
+
+  redis:
+    addr: "redis:6379"
+    db: 1
+    key_prefix: "sigma:smsc:"
+
+  smpp:
+    enabled: true
+    addr: ":2775"
+    system_id: "sigma-smsc"
+    password: "secret"
+    system_type: "SMPP"
+    max_sessions: 1000
+
+  api:
+    enabled: true
+    addr: ":8082"
+
+  hlr_lookup:
+    enabled: true
+    subject: "sigma.hlr.sri_sm"
+    timeout: "2s"
+
+# ---------------------------------------------------------------------------
+# MMSC (sigma-mmsc)
+# ---------------------------------------------------------------------------
+mmsc:
+  mm1:
+    enabled: true
+    addr: ":8085"
+
+  mm7:
+    enabled: true
+    addr: ":8086"
+    vasp_id: "sigma-mmsc"
+    vasp_password: "secret"
+
+  max_message_size: 307200
+  media_dir: "/var/lib/sigma/mms"
+  preview_base_url: "https://mms.example.com/preview/"
+
+  fallback:
+    enabled: true
+    sms_subject: "sigma.smsc.mo_forward"
+
+# ---------------------------------------------------------------------------
+# 5G SBA Gateway (sigma-5g)
+# ---------------------------------------------------------------------------
+5g:
+  nrf_url: "https://nrf:8000"
+  nf_instance_id: ""
+  nf_type: "SMF"
+  nf_status: "REGISTERED"
+  fqdn: "smf.example.com"
+  service_names:
+    - "nsmf-pdusession"
+    - "nsmf-event-exposure"
+  scheme: "http"
+  heartbeat_interval: "30s"
+  discovery_ttl: "5m"
+
+  api:
+    enabled: true
+    addr: ":8090"
+
+# ---------------------------------------------------------------------------
+# CDR Pipeline
+# ---------------------------------------------------------------------------
+cdr:
+  enabled: true
+  kafka:
+    brokers: ["kafka:9092"]
+    topic: "sigma.cdr.raw"
+    batch_size: 100
+    flush_interval: "1s"

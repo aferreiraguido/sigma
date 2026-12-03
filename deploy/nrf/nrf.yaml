@@ -1,0 +1,68 @@
+# NRF Configuration for SIGMA Lab Environment (open5gs)
+# 5G Network Repository Function
+
+logger:
+  level: debug
+  file: /var/log/open5gs/nrf.log
+
+nrf:
+  sbi:
+    server:
+      - address: 0.0.0.0
+        port: 8000
+      - address: 0.0.0.0
+        port: 9091
+    tls:
+      cert: /etc/open5gs/certs/nrf.pem
+      key: /etc/open5gs/certs/nrf.key
+    auth:
+      scheme: oauth2
+      token_url: http://localhost:8000/oauth2/token
+      client_id: nrf
+      client_secret: nrf-secret
+
+  # Default NF Profile for NRF itself
+  nf_profile:
+    nf_instance_id: "00000000-0000-0000-0000-000000000001"
+    nf_type: "NRF"
+    nf_status: "REGISTERED"
+    fqdn: "nrf.5gcore.example.com"
+    ipv4_addresses:
+      - "10.0.0.10"
+    capacity: 65535
+    heartbeat_timer: 30
+    snssais:
+      - sst: 1
+        sd: "010203"
+      - sst: 1
+        sd: "112233"
+    nf_service_list:
+      - service_instance_id: "00000000-0000-0000-0000-000000000010"
+        service_name: "Nnrf_NFManagement"
+        versions:
+          - api_version_in_uri: "v1"
+            api_full_version: "1.0.0"
+        scheme: "https"
+        nf_service_status: "REGISTERED"
+        fqdn: "nrf.5gcore.example.com"
+        ip_end_points:
+          - ipv4_address: "10.0.0.10"
+            port: 8000
+        api_prefix: "/nnrf-nfm/v1"
+      - service_instance_id: "00000000-0000-0000-0000-000000000011"
+        service_name: "Nnrf_NFDiscovery"
+        versions:
+          - api_version_in_uri: "v1"
+            api_full_version: "1.0.0"
+        scheme: "https"
+        nf_service_status: "REGISTERED"
+        fqdn: "nrf.5gcore.example.com"
+        ip_end_points:
+          - ipv4_address: "10.0.0.10"
+            port: 8000
+        api_prefix: "/nnrf-disc/v1"
+
+# Database (using in-memory for lab)
+db:
+  uri: "mongodb://mongodb:27017"
+  name: "open5gs"
